@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="uz">
+
+<head>
+    <meta charset="UTF-8">
+    <title>MANGA DUEL</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Bangers&family=Archivo+Black&family=Noto+Sans:wght@400;700;900&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --ink: #0a0a0a;
+            --paper: #f2efe6;
+            --red: #e6002d;
+            --gray: #c9c5b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            background: var(--ink);
+            font-family: 'Noto Sans', sans-serif;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        #stage {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background:
+                radial-gradient(circle, rgba(0, 0, 0, 0.08) 1px, transparent 1px) 0 0/10px 10px,
+                var(--paper);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .frame {
+            position: relative;
+            width: min(94vw, 620px);
+            border: 6px solid var(--ink);
+            outline: 2px solid var(--ink);
+            outline-offset: 6px;
+            background: var(--paper);
+            padding: 18px 18px 22px;
+        }
+
+        .title {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: clamp(28px, 7vw, 44px);
+            text-align: center;
+            letter-spacing: 2px;
+            margin: 0 0 4px;
+            color: var(--ink);
+            transform: skewX(-4deg);
+        }
+
+        .title span {
+            color: var(--red);
+        }
+
+        .sub {
+            text-align: center;
+            font-size: 12px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: #555;
+            margin-bottom: 14px;
+        }
+
+        .versus {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .fighter {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .portrait {
+            width: 100%;
+            max-width: 220px;
+            aspect-ratio: 1/1;
+            border: 4px solid var(--ink);
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .portrait svg {
+            width: 78%;
+            height: 78%;
+        }
+
+        .name {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 14px;
+            margin-top: 8px;
+            letter-spacing: 1px;
+        }
+
+        .hpbar-wrap {
+            width: 100%;
+            max-width: 220px;
+            margin-top: 6px;
+        }
+
+        .hplabel {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .hpbar {
+            height: 14px;
+            background: #000;
+            border: 2px solid var(--ink);
+            margin-top: 2px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hpfill {
+            height: 100%;
+            background: var(--red);
+            width: 100%;
+            transition: width .2s ease;
+        }
+
+        .hero .hpfill {
+            background: #1a7a3a;
+        }
+
+        .vs-mark {
+            font-family: 'Bangers', cursive;
+            font-size: clamp(26px, 6vw, 40px);
+            color: var(--ink);
+            align-self: center;
+            transform: rotate(-8deg);
+            -webkit-text-stroke: 1.5px var(--ink);
+        }
+
+        #enemyPortrait {
+            cursor: pointer;
+        }
+
+        #enemyPortrait:active {
+            transform: scale(0.96);
+        }
+
+        .log {
+            margin-top: 16px;
+            border-top: 3px solid var(--ink);
+            padding-top: 10px;
+            min-height: 54px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .log b {
+            color: var(--red);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .5px;
+        }
+
+        #resetBtn {
+            display: none;
+            margin: 14px auto 0;
+            padding: 10px 22px;
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 14px;
+            background: var(--ink);
+            color: var(--paper);
+            border: none;
+            cursor: pointer;
+            letter-spacing: 1px;
+        }
+
+        /* Sound effect bursts */
+        .burst {
+            position: absolute;
+            font-family: 'Bangers', cursive;
+            font-size: 0;
+            color: var(--red);
+            -webkit-text-stroke: 2px var(--ink);
+            pointer-events: none;
+            z-index: 10;
+            animation: burstAnim .55s ease-out forwards;
+            text-shadow: 3px 3px 0 var(--ink);
+        }
+
+        @keyframes burstAnim {
+            0% {
+                font-size: 10px;
+                opacity: 0;
+                transform: translate(-50%, -50%) rotate(-10deg);
+            }
+
+            30% {
+                font-size: 46px;
+                opacity: 1;
+                transform: translate(-50%, -50%) rotate(6deg);
+            }
+
+            100% {
+                font-size: 40px;
+                opacity: 0;
+                transform: translate(-50%, -80%) rotate(6deg);
+            }
+        }
+
+        .shake {
+            animation: shakeAnim .3s;
+        }
+
+        @keyframes shakeAnim {
+
+            0%,
+            100% {
+                transform: translate(0, 0);
+            }
+
+            25% {
+                transform: translate(-6px, 2px);
+            }
+
+            50% {
+                transform: translate(6px, -2px);
+            }
+
+            75% {
+                transform: translate(-4px, 1px);
+            }
+        }
+
+        .flash {
+            animation: flashAnim .25s;
+        }
+
+        @keyframes flashAnim {
+            0% {
+                filter: invert(1);
+            }
+
+            100% {
+                filter: invert(0);
+            }
+        }
+
+        .speedlines {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0;
+            background: repeating-conic-gradient(from 0deg, rgba(0, 0, 0, 0.15) 0deg 2deg, transparent 2deg 8deg);
+        }
+
+        .speedlines.show {
+            opacity: 1;
+            animation: fadeOut .4s forwards;
+        }
+
+        @keyframes fadeOut {
+            to {
+                opacity: 0;
+            }
+        }
+
+        #levelUp {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.75);
+            z-index: 50;
+        }
+
+        #levelUp .box {
+            background: var(--paper);
+            border: 6px solid var(--ink);
+            padding: 26px 34px;
+            text-align: center;
+        }
+
+        #levelUp h2 {
+            font-family: 'Bangers', cursive;
+            font-size: 40px;
+            color: var(--red);
+            -webkit-text-stroke: 1.5px var(--ink);
+            margin: 0 0 6px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="stage">
+        <div class="frame" id="frame">
+            <div class="speedlines" id="speedlines"></div>
+            <div class="title">MANGA <span>DUEL</span></div>
+            <div class="sub">Raqibga urish uchun bosing</div>
+
+            <div class="versus">
+                <div class="fighter hero">
+                    <div class="portrait" id="heroPortrait">
+                        <svg viewBox="0 0 100 100">
+                            <g stroke="#0a0a0a" stroke-width="3" fill="none">
+                                <circle cx="50" cy="38" r="20" />
+                                <path d="M30 38 Q50 20 70 38" fill="#0a0a0a" stroke="none" />
+                                <path d="M40 40 l6 3 M60 40 l-6 3" stroke-width="2.5" />
+                                <path d="M40 50 Q50 56 60 50" stroke-width="2.5" />
+                                <path d="M25 90 Q30 60 50 60 Q70 60 75 90" fill="#e6002d" stroke="#0a0a0a" />
+                                <path d="M50 15 L45 2 M50 15 L55 2" stroke-width="3" />
+                            </g>
+                        </svg>
+                    </div>
+                    <div class="name">SEN</div>
+                    <div class="hpbar-wrap">
+                        <div class="hplabel"><span>HP</span><span id="heroHpText">100/100</span></div>
+                        <div class="hpbar">
+                            <div class="hpfill" id="heroHp" style="width:100%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="vs-mark">VS</div>
+
+                <div class="fighter">
+                    <div class="portrait" id="enemyPortrait">
+                        <svg viewBox="0 0 100 100">
+                            <g stroke="#0a0a0a" stroke-width="3" fill="none">
+                                <circle cx="50" cy="38" r="20" />
+                                <path d="M28 30 Q50 10 72 30 Q65 20 50 20 Q35 20 28 30" fill="#0a0a0a" stroke="none" />
+                                <path d="M38 38 l6 4 M62 38 l-6 4" stroke-width="2.5" />
+                                <path d="M40 52 Q50 46 60 52" stroke-width="2.5" />
+                                <path d="M25 90 Q30 60 50 60 Q70 60 75 90" fill="#333" stroke="#0a0a0a" />
+                            </g>
+                        </svg>
+                    </div>
+                    <div class="name" id="enemyName">SOYA NINJA</div>
+                    <div class="hpbar-wrap">
+                        <div class="hplabel"><span>HP</span><span id="enemyHpText">60/60</span></div>
+                        <div class="hpbar">
+                            <div class="hpfill" id="enemyHp" style="width:100%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="log" id="log">Jang boshlanmoqda... Raqib rasmiga bosib zarba ber!</div>
+
+            <div class="stats">
+                <span>Level: <span id="lvl">1</span></span>
+                <span>Combo: <span id="combo">0</span></span>
+                <span>Score: <span id="score">0</span></span>
+            </div>
+
+            <button id="resetBtn">QAYTA BOSHLASH</button>
+        </div>
+    </div>
+
+    <div id="levelUp">
+        <div class="box">
+            <h2>LEVEL UP!</h2>
+            <div id="lvlUpText" style="font-weight:700;"></div>
+        </div>
+    </div>
+
+    <script>
+        const SFX = ["BAM!", "POW!", "ZAP!", "KAPOW!", "BOOM!", "SLASH!", "CRACK!"];
+        const ENEMIES = [
+            { name: "SOYA NINJA", hp: 60, dmg: [4, 9] },
+            { name: "TEMIR SAMURAY", hp: 110, dmg: [6, 13] },
+            { name: "AJDARHO ONI", hp: 180, dmg: [9, 18] },
+            { name: "QORONG'I USTOZ", hp: 260, dmg: [12, 22] },
+        ];
+
+        let state = {
+            heroHp: 100, heroMax: 100,
+            enemyIdx: 0, enemyHp: 60, enemyMax: 60,
+            level: 1, combo: 0, score: 0, gameOver: false
+        };
+
+        const $ = id => document.getElementById(id);
+
+        function log(html) { $("log").innerHTML = html; }
+
+        function updateBars() {
+            $("heroHp").style.width = Math.max(0, (state.heroHp / state.heroMax * 100)) + "%";
+            $("heroHpText").textContent = Math.max(0, state.heroHp) + "/" + state.heroMax;
+            $("enemyHp").style.width = Math.max(0, (state.enemyHp / state.enemyMax * 100)) + "%";
+            $("enemyHpText").textContent = Math.max(0, state.enemyHp) + "/" + state.enemyMax;
+            $("lvl").textContent = state.level;
+            $("combo").textContent = state.combo;
+            $("score").textContent = state.score;
+            $("enemyName").textContent = ENEMIES[state.enemyIdx].name;
+        }
+
+        function burst(x, y, text, scale = 1) {
+            const el = document.createElement("div");
+            el.className = "burst";
+            el.textContent = text;
+            el.style.left = x + "px";
+            el.style.top = y + "px";
+            el.style.transform = "scale(" + scale + ")";
+            $("frame").appendChild(el);
+            setTimeout(() => el.remove(), 550);
+        }
+
+        function screenShake() {
+            $("frame").classList.remove("shake"); void $("frame").offsetWidth;
+            $("frame").classList.add("shake");
+        }
+        function flashLines() {
+            $("speedlines").classList.remove("show"); void $("speedlines").offsetWidth;
+            $("speedlines").classList.add("show");
+        }
+
+        function attack(e) {
+            if (state.gameOver) return;
+            const rect = $("enemyPortrait").getBoundingClientRect();
+            const frameRect = $("frame").getBoundingClientRect();
+            const x = (e.clientX ?? rect.left + rect.width / 2) - frameRect.left;
+            const y = (e.clientY ?? rect.top + rect.height / 2) - frameRect.top;
+
+            state.combo++;
+            const base = 5 + state.level * 2;
+            const critChance = Math.min(0.35, 0.08 + state.combo * 0.02);
+            const isCrit = Math.random() < critChance;
+            let dmg = base + Math.floor(Math.random() * 6);
+            if (isCrit) dmg = Math.floor(dmg * 1.8);
+
+            state.enemyHp -= dmg;
+            state.score += dmg;
+
+            const sfx = SFX[Math.floor(Math.random() * SFX.length)];
+            burst(x, y, isCrit ? sfx + "!!" : sfx, isCrit ? 1.3 : 1);
+            screenShake();
+            flashLines();
+
+            if (state.enemyHp <= 0) {
+                onEnemyDefeated();
+            } else {
+                log(`Sen <b>${dmg}</b> zarar berding! ${isCrit ? "<b>KRITIK ZARBA!</b>" : ""} Raqib javob qaytarmoqda...`);
+                setTimeout(enemyTurn, 380);
+            }
+            updateBars();
+        }
+
+        function enemyTurn() {
+            if (state.gameOver) return;
+            const enemy = ENEMIES[state.enemyIdx];
+            const dmg = enemy.dmg[0] + Math.floor(Math.random() * (enemy.dmg[1] - enemy.dmg[0]));
+            state.heroHp -= dmg;
+            const rect = $("heroPortrait").getBoundingClientRect();
+            const frameRect = $("frame").getBoundingClientRect();
+            burst(rect.left + rect.width / 2 - frameRect.left, rect.top + rect.height / 2 - frameRect.top, "OUCH!");
+            screenShake();
+            updateBars();
+
+            if (state.heroHp <= 0) {
+                state.gameOver = true;
+                log(`<b>MAG'LUBIYAT.</b> ${enemy.name} seni yengdi. Ball: ${state.score}. Qaytadan urinib ko'r!`);
+                $("resetBtn").style.display = "block";
+            } else {
+                log(`Raqib senga <b>${dmg}</b> zarar berdi. Yana zarba ber!`);
+            }
+        }
+
+        function onEnemyDefeated() {
+            state.score += 25;
+            state.combo = 0;
+            if (state.enemyIdx < ENEMIES.length - 1) {
+                state.enemyIdx++;
+                state.level++;
+                const next = ENEMIES[state.enemyIdx];
+                state.enemyHp = next.hp; state.enemyMax = next.hp;
+                state.heroHp = Math.min(state.heroMax, state.heroHp + 20);
+
+                $("lvlUpText").textContent = `Yangi raqib: ${next.name}`;
+                $("levelUp").style.display = "flex";
+                setTimeout(() => { $("levelUp").style.display = "none"; }, 1200);
+                log(`Raqib mag'lub bo'ldi! Keyingi bosqichga o'tding.`);
+            } else {
+                state.gameOver = true;
+                log(`<b>G'ALABA!</b> Barcha raqiblarni yengding! Yakuniy ball: <b>${state.score}</b>`);
+                $("resetBtn").style.display = "block";
+            }
+            updateBars();
+        }
+
+        function resetGame() {
+            state = { heroHp: 100, heroMax: 100, enemyIdx: 0, enemyHp: 60, enemyMax: 60, level: 1, combo: 0, score: 0, gameOver: false };
+            $("resetBtn").style.display = "none";
+            log("Jang boshlanmoqda... Raqib rasmiga bosib zarba ber!");
+            updateBars();
+        }
+
+        $("enemyPortrait").addEventListener("click", attack);
+        $("resetBtn").addEventListener("click", resetGame);
+        updateBars();
+    </script>
+</body>
+
+</html>
